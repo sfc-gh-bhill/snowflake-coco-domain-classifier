@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cortex Code — Data Domain Classification Strategy | Ski Co. × Snowflake</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      color: #1E293B;
+      background: #F8FAFC;
+      line-height: 1.6;
+    }
+
+    /* ── Brand Tokens ─────────────────────────────────────────── */
+    :root {
+      --snow-blue:    #29B5E8;
+      --snow-dark:    #11567F;
+      --client-blue:  #005587;
+      --client-teal:  #007EA7;
+      --accent-green: #10B981;
+      --accent-amber: #F59E0B;
+      --accent-red:   #EF4444;
+      --neutral-50:   #F8FAFC;
+      --neutral-100:  #F1F5F9;
+      --neutral-200:  #E2E8F0;
+      --neutral-700:  #334155;
+      --neutral-900:  #0F172A;
+      --text-muted:   #64748B;
+    }
+
+    /* ── Layout ───────────────────────────────────────────────── */
+    .page-wrapper { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    section { margin-bottom: 3rem; }
+    section + section { border-top: 1px solid var(--neutral-200); padding-top: 3rem; }
+
+    /* ── Print Warning ────────────────────────────────────────── */
+    .print-warning {
+      text-align: center;
+      padding: 1.25rem 1.5rem;
+      background: #FEF3C7;
+      border-radius: 10px;
+      border: 1px solid var(--accent-amber);
+      margin-bottom: 2rem;
+    }
+    .print-warning p { font-weight: 600; color: #92400E; margin-bottom: 0.75rem; font-size: 0.9rem; }
+    .print-btn {
+      background: var(--client-blue);
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1.5rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+    }
+    .print-btn:hover { background: var(--snow-dark); }
+
+    /* ── Cover Header ─────────────────────────────────────────── */
+    .cover {
+      background: linear-gradient(135deg, var(--client-blue) 0%, var(--snow-dark) 60%, #0D1E3A 100%);
+      border-radius: 16px;
+      padding: 3.5rem 3rem;
+      color: #fff;
+      margin-bottom: 2.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .cover::after {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 280px; height: 280px;
+      border-radius: 50%;
+      background: rgba(41, 181, 232, 0.12);
+    }
+    .cover-logos {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+    .logo-pill {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 100px;
+      padding: 0.4rem 1rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
+    }
+    .logo-pill .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+    }
+    .dot-snow { background: var(--snow-blue); }
+    .dot-client { background: #62D2F0; }
+    .logo-divider { font-size: 1.2rem; opacity: 0.4; }
+    .cover-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--snow-blue);
+      margin-bottom: 0.75rem;
+    }
+    .cover h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 0.75rem;
+    }
+    .cover-sub {
+      font-size: 1.15rem;
+      opacity: 0.75;
+      margin-bottom: 2.5rem;
+      max-width: 560px;
+    }
+    .cover-meta {
+      display: flex; gap: 2rem; flex-wrap: wrap;
+    }
+    .cover-meta-item { font-size: 0.88rem; opacity: 0.8; }
+    .cover-meta-item strong { display: block; opacity: 1; color: var(--snow-blue); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.2rem; }
+
+    /* ── Section Headers ──────────────────────────────────────── */
+    .section-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--client-teal);
+      margin-bottom: 0.4rem;
+    }
+    h2 {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--neutral-900);
+      margin-bottom: 0.5rem;
+    }
+    h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--client-blue);
+      margin-bottom: 0.4rem;
+    }
+    .section-intro {
+      font-size: 1rem;
+      color: var(--text-muted);
+      max-width: 680px;
+      margin-bottom: 1.75rem;
+      line-height: 1.7;
+    }
+
+    /* ── Callout Boxes ────────────────────────────────────────── */
+    .callout {
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1.25rem 0;
+    }
+    .callout-blue {
+      background: #EFF8FF;
+      border-left: 4px solid var(--client-teal);
+    }
+    .callout-amber {
+      background: #FFFBEB;
+      border-left: 4px solid var(--accent-amber);
+    }
+    .callout-green {
+      background: #ECFDF5;
+      border-left: 4px solid var(--accent-green);
+    }
+    .callout-title {
+      font-weight: 700;
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.4rem;
+    }
+    .callout-blue .callout-title { color: var(--client-blue); }
+    .callout-amber .callout-title { color: #92400E; }
+    .callout-green .callout-title { color: #065F46; }
+    .callout p, .callout ul { font-size: 0.95rem; color: var(--neutral-700); }
+    .callout ul { padding-left: 1.2rem; margin-top: 0.4rem; }
+    .callout li { margin-bottom: 0.3rem; }
+
+    /* ── Quote Block ──────────────────────────────────────────── */
+    .quote-block {
+      background: var(--neutral-100);
+      border-radius: 10px;
+      padding: 1.5rem 2rem;
+      border-left: 5px solid var(--client-blue);
+      margin: 1.5rem 0;
+    }
+    .quote-block p {
+      font-size: 1.05rem;
+      font-style: italic;
+      color: var(--neutral-700);
+      line-height: 1.7;
+    }
+    .quote-attribution {
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-style: normal;
+    }
+
+    /* ── Cards Grid ───────────────────────────────────────────── */
+    .card-grid {
+      display: grid;
+      gap: 1rem;
+    }
+    .card-grid-2 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .card-grid-3 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    .card {
+      background: #fff;
+      border: 1px solid var(--neutral-200);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .card-accent-top {
+      border-top: 3px solid var(--client-teal);
+    }
+    .card-accent-snow {
+      border-top: 3px solid var(--snow-blue);
+    }
+    .card-icon {
+      font-size: 1.6rem;
+      margin-bottom: 0.6rem;
+    }
+    .card h3 { font-size: 1rem; margin-bottom: 0.4rem; }
+    .card p { font-size: 0.88rem; color: var(--text-muted); line-height: 1.55; }
+    .card .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.15rem 0.6rem;
+      border-radius: 100px;
+      margin-top: 0.75rem;
+    }
+    .badge-green { background: #DCFCE7; color: #166534; }
+    .badge-blue  { background: #DBEAFE; color: #1E40AF; }
+    .badge-amber { background: #FEF3C7; color: #92400E; }
+
+    /* ── Workflow Steps ───────────────────────────────────────── */
+    .workflow {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      position: relative;
+    }
+    .workflow::before {
+      content: '';
+      position: absolute;
+      left: 22px; top: 28px;
+      width: 2px;
+      height: calc(100% - 56px);
+      background: var(--neutral-200);
+    }
+    .workflow-step {
+      display: flex;
+      gap: 1.25rem;
+      align-items: flex-start;
+      padding: 0.75rem 0;
+    }
+    .workflow-num {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: var(--client-blue);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .workflow-body { padding-top: 0.5rem; }
+    .workflow-body h4 { font-size: 1rem; font-weight: 700; color: var(--neutral-900); margin-bottom: 0.2rem; }
+    .workflow-body p { font-size: 0.9rem; color: var(--text-muted); }
+
+    /* ── Domain Taxonomy Table ────────────────────────────────── */
+    .domain-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin-top: 1rem;
+    }
+    .domain-table thead tr {
+      background: var(--client-blue);
+      color: #fff;
+    }
+    .domain-table thead th {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+    .domain-table tbody tr:nth-child(even) { background: var(--neutral-50); }
+    .domain-table tbody tr:hover { background: #EFF8FF; }
+    .domain-table td {
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid var(--neutral-200);
+      vertical-align: top;
+    }
+    .domain-pill {
+      display: inline-block;
+      padding: 0.15rem 0.65rem;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    .dp-claims    { background: #FEE2E2; color: #991B1B; }
+    .dp-members   { background: #DBEAFE; color: #1E40AF; }
+    .dp-providers { background: #D1FAE5; color: #065F46; }
+    .dp-clinical  { background: #EDE9FE; color: #5B21B6; }
+    .dp-pharmacy  { background: #FEF3C7; color: #92400E; }
+    .dp-finance   { background: #DCFCE7; color: #166534; }
+    .dp-ops       { background: #E0F2FE; color: #0C4A6E; }
+    .dp-ref       { background: #F3F4F6; color: #374151; }
+    .dp-gov       { background: #FDF4FF; color: #6B21A8; }
+    .dp-analytics { background: #FFF7ED; color: #C2410C; }
+
+    /* ── Path Comparison ──────────────────────────────────────── */
+    .path-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+    .path-card {
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 2px solid transparent;
+    }
+    .path-snowsight {
+      background: #EFF8FF;
+      border-color: var(--snow-blue);
+    }
+    .path-cli {
+      background: #F0FDF4;
+      border-color: var(--accent-green);
+    }
+    .path-card h3 { font-size: 1.1rem; margin-bottom: 0.2rem; }
+    .path-snowsight h3 { color: var(--snow-dark); }
+    .path-cli h3 { color: #065F46; }
+    .path-card .path-subtitle { font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.75rem; }
+    .path-snowsight .path-subtitle { color: var(--client-teal); }
+    .path-cli .path-subtitle { color: var(--accent-green); }
+    .path-card ul { padding-left: 1.1rem; font-size: 0.88rem; color: var(--neutral-700); }
+    .path-card li { margin-bottom: 0.35rem; }
+
+    /* ── Phase Timeline ───────────────────────────────────────── */
+    .phase-list { display: flex; flex-direction: column; gap: 0.75rem; }
+    .phase-row {
+      background: #fff;
+      border: 1px solid var(--neutral-200);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      display: grid;
+      grid-template-columns: 90px 1fr auto;
+      gap: 1rem;
+      align-items: start;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .phase-num {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--client-teal);
+      padding-top: 0.1rem;
+    }
+    .phase-row h4 { font-size: 0.95rem; font-weight: 700; color: var(--neutral-900); margin-bottom: 0.3rem; }
+    .phase-row p { font-size: 0.85rem; color: var(--text-muted); }
+    .phase-status {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.65rem;
+      border-radius: 100px;
+      white-space: nowrap;
+    }
+    .status-ready   { background: #DCFCE7; color: #166534; }
+    .status-blocked { background: #F1F5F9; color: var(--text-muted); }
+
+    /* ── Deliverables Table ───────────────────────────────────── */
+    .deliverables-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    .deliverables-table thead tr { background: var(--neutral-100); }
+    .deliverables-table thead th {
+      padding: 0.65rem 1rem;
+      text-align: left;
+      font-weight: 700;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      border-bottom: 2px solid var(--neutral-200);
+    }
+    .deliverables-table td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--neutral-200);
+      vertical-align: top;
+    }
+    .deliverables-table code {
+      background: var(--neutral-100);
+      border-radius: 4px;
+      padding: 0.1rem 0.4rem;
+      font-size: 0.82rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      color: var(--client-blue);
+    }
+
+    /* ── Footer ───────────────────────────────────────────────── */
+    .doc-footer {
+      text-align: center;
+      padding: 2rem 0 1rem;
+      border-top: 1px solid var(--neutral-200);
+      margin-top: 3rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    .doc-footer strong { color: var(--neutral-700); }
+
+    /* ── Print Styles ─────────────────────────────────────────── */
+    @page { size: letter; margin: 0.5in; }
+
+    @media print {
+      body { background: #fff; font-size: 13px; }
+      .no-print, .print-warning, .print-btn { display: none !important; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      h1, h2, h3, h4 { page-break-after: avoid !important; }
+      .card, .callout, .phase-row, .path-card, tr, .workflow-step { break-inside: avoid !important; page-break-inside: avoid !important; }
+      .page-break { page-break-before: always !important; break-before: page !important; }
+      a[href]:after { content: none !important; }
+      a { text-decoration: none; color: inherit; }
+      .cover { border-radius: 0; }
+      .path-grid { grid-template-columns: 1fr 1fr; }
+      .card-grid-2 { grid-template-columns: 1fr 1fr; }
+      .card-grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="page-wrapper">
+
+  <!-- Print Warning -->
+  <div class="print-warning no-print">
+    <p>Before printing to PDF: Go to Print → More Settings → Uncheck "Headers and footers"</p>
+    <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <!-- Cover -->
+  <div class="cover">
+    <div class="cover-logos">
+      <div class="logo-pill"><span class="dot dot-client"></span>Ski Co.</div>
+      <span class="logo-divider">×</span>
+      <div class="logo-pill"><span class="dot dot-snow"></span>Snowflake</div>
+    </div>
+    <div class="cover-label">Cortex Code Strategy</div>
+    <h1>Data Domain<br>Classification Blueprint</h1>
+    <p class="cover-sub">A proposed strategy for using Snowflake's Cortex Code AI agent to catalog, classify, and tag Ski Co.'s Snowflake data environment by healthcare payer data domain.</p>
+    <div class="cover-meta">
+      <div class="cover-meta-item"><strong>Prepared For</strong>VP, Enterprise Data Enablement<br>Sr. Manager IT, Enterprise Data Management</div>
+      <div class="cover-meta-item"><strong>Prepared By</strong>Braedon Hill<br>Sr. Solution Engineer, Snowflake</div>
+      <div class="cover-meta-item"><strong>Date</strong>March 31, 2026</div>
+      <div class="cover-meta-item"><strong>Status</strong>Draft — Open for Review &amp; Adjustment</div>
+    </div>
+  </div>
+
+  <!-- Executive Summary -->
+  <section>
+    <div class="section-label">Overview</div>
+    <h2>Executive Summary</h2>
+    <p class="section-intro">This document outlines a practical, modular strategy for using Cortex Code — Snowflake's AI coding agent — to classify Ski Co.'s Snowflake data catalog by enterprise data domain. Everything described here was designed and built today based on the conversation this morning. It is intentionally designed as a plug-and-play starting point — not a rigid prescription.</p>
+
+    <div class="callout callout-blue">
+      <div class="callout-title">The Core Idea</div>
+      <p>Rather than manually tagging thousands of tables and columns by hand, Cortex Code reads your Snowflake metadata — table names, column names, schema structures — and applies AI-powered domain inference against a healthcare payer taxonomy. The result lands in a human-reviewable staging table before any tag is written to production. Humans stay in the loop. CoCo does the heavy lifting.</p>
+    </div>
+
+    <div class="callout callout-amber">
+      <div class="callout-title">Important Note</div>
+      <p>This is a starting point built from today's discussion. The taxonomy, workflow, and tooling are all adjustable. Review this document as a proposed direction — not a locked design. I'm happy to iterate on any part of it before Ski Co.'s team picks it up.</p>
+    </div>
+  </section>
+
+  <!-- The Ask -->
+  <section class="page-break">
+    <div class="section-label">Background</div>
+    <h2>The Problem We're Solving</h2>
+    <p class="section-intro">The client's request this morning captures a challenge every enterprise data team faces: how do you get a clear picture of what data you have, and where it lives, without manually auditing thousands of tables?</p>
+
+    <div class="quote-block">
+      <p>"Can we use CoCo to go into Snowflake and categorize the data in each database/schema by data domain — get a count of the number of fields/tables associated to a data domain? Then we could have a running count showing progress as we continue to add attributes."</p>
+      <div class="quote-attribution">— VP, Enterprise Data Enablement</div>
+    </div>
+
+    <div class="quote-block">
+      <p>"If we aren't explicitly tagging the domain, I think we could pass CoCo our domain taxonomy and tell it to take its best guess at which tables/attributes belong to which domains. We will probably still need a person to review."</p>
+      <div class="quote-attribution">— VP, Enterprise Data Enablement (follow-up)</div>
+    </div>
+
+    <div class="card-grid card-grid-3" style="margin-top:1.75rem;">
+      <div class="card card-accent-top">
+        <div class="card-icon">🗂️</div>
+        <h3>Catalog Visibility</h3>
+        <p>Know exactly how many tables and columns exist per domain across every database and schema.</p>
+      </div>
+      <div class="card card-accent-top">
+        <div class="card-icon">🤖</div>
+        <h3>AI-Assisted Tagging</h3>
+        <p>CoCo infers domain from naming patterns — no manual classification of every column required.</p>
+      </div>
+      <div class="card card-accent-top">
+        <div class="card-icon">📊</div>
+        <h3>Running Progress Count</h3>
+        <p>A live view shows tagging completeness by domain as the team continues to review and approve.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Proposed Approach -->
+  <section class="page-break">
+    <div class="section-label">How It Works</div>
+    <h2>Proposed Workflow</h2>
+    <p class="section-intro">The workflow has five logical steps. Cortex Code drives steps 1–3 automatically. Steps 4–5 keep humans in the loop before anything is written to production objects.</p>
+
+    <div class="workflow">
+      <div class="workflow-step">
+        <div class="workflow-num">1</div>
+        <div class="workflow-body">
+          <h4>Discover — Inventory the Catalog</h4>
+          <p>CoCo queries <code>INFORMATION_SCHEMA.TABLES</code> and <code>INFORMATION_SCHEMA.COLUMNS</code> across target databases. No actual data is read — only metadata. Outputs a count of tables and columns per schema.</p>
+        </div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-num">2</div>
+        <div class="workflow-body">
+          <h4>Classify — AI Domain Inference</h4>
+          <p>CoCo analyzes table and column naming patterns against the domain taxonomy. Each table is assigned a primary domain, a secondary suggestion, and a confidence score (HIGH / MEDIUM / LOW). CoCo explains its reasoning in plain language.</p>
+        </div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-num">3</div>
+        <div class="workflow-body">
+          <h4>Stage — Write to Review Table</h4>
+          <p>All suggestions land in <code>DOMAIN_CATALOG.REVIEW.CLASSIFICATION_STAGING</code> with status <code>PENDING</code>. Nothing is applied to production objects yet. The review queue is queryable in Snowsight immediately.</p>
+        </div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-num">4</div>
+        <div class="workflow-body">
+          <h4>Review — Human Approval Gate</h4>
+          <p>The team reviews the staging table — starting with LOW confidence rows. Approve correct suggestions, override incorrect ones, reject anything uncertain. CoCo surfaces a ranked review queue sorted by confidence score.</p>
+        </div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-num">5</div>
+        <div class="workflow-body">
+          <h4>Tag — Apply Native Snowflake Tags</h4>
+          <p>After approval, CoCo generates <code>ALTER TABLE SET TAG</code> statements. The team reviews and runs them. Native Snowflake Tags are applied, making domain classifications queryable, governable, and visible across the platform.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Domain Taxonomy -->
+  <section class="page-break">
+    <div class="section-label">Domain Taxonomy</div>
+    <h2>Proposed Healthcare Payer Taxonomy</h2>
+    <p class="section-intro">Since Ski Co. does not yet have a formalized domain taxonomy, the following 10 domains are proposed as a starting point based on standard healthcare payer data patterns. <strong>This list is fully editable</strong> — domains can be added, renamed, merged, or sub-divided before the first classification run. The taxonomy lives in a Snowflake reference table that CoCo reads dynamically.</p>
+
+    <table class="domain-table">
+      <thead>
+        <tr>
+          <th>Domain</th>
+          <th>Name</th>
+          <th>Covers</th>
+          <th>Example Identifiers</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="domain-pill dp-claims">CLAIMS</span></td>
+          <td><strong>Claims</strong></td>
+          <td>Ski Co.l, dental, vision, behavioral health claims, adjudication, service lines</td>
+          <td>CLAIM_ID, PROC_CODE, AMOUNT_PAID, DOS</td>
+        </tr>
+        <tr>
+          <td><span class="domain-pill dp-members">MEMBERS</span></td>
+          <td><strong>Members &amp; Enrollment</strong></td>
+          <td>Demographics, eligibility, enrollment history, plan assignment, groups</td>
+          <td>MEMBER_ID, ENROLL_START_DT, PLAN_TYPE</td>
+        </tr>
+        <tr>
+          <td><span class="domain-pill dp-providers">PROVIDERS</span></td>
+          <td><strong>Providers</strong></td>
+          <td>Provider directory, credentialing, NPI, network status, specialty</td>
+          <td>NPI, PROVIDER_NAME, SPECIALTY, NETWORK_STATUS</td>
+        </tr>
+        <tr>
+          <td><span class="domain-pill dp-clinical">CLINICAL</span></td>
+          <td><strong>Clinical</strong></td>
+          <td>Diagnoses, ICD/CPT codes, HEDIS measures, risk scores, chronic conditions</td>
+          <td>DX_CODE, RAF_SCORE, HEDIS_MEASURE, HCC</td>
+        </tr>
+        <tr>
+          <td><span class="domain-pill dp-pharmacy">PHARMACY</span></td>
+          <td><strong>Pharmacy</strong></td>
+          <td>Prescription drug claims, NDC codes, formulary, pharmacy network</td>
+          <td>NDC_CODE, DRUG_NAME, DAYS_SUPPLY, FILL_DATE</td>
+        </tr>
+        <tr>
+          <td><span class="domain-pill dp-finance">FINANCE</span></td>
+          <td><strong>Finance</strong></td>
+          <td>Premiums, capitation, MLR, reserves, budgets, financial reporting</td>
+          <td>PREMIUM_AMT, CAPITATION_AMT, MLR_RATIO, PMPM</td>
+        </tr>
+        <tr>
+          <td><span class="domain-pill dp-ops">OPERATIONS</span></td>
+          <td><strong>Operations</strong></td>
+          <td>Authorizations, appeals, grievances, care management, call center</td>
+          <td>AUTH_ID, GRIEVANCE_ID, CASE_STATUS, CALL_ID</td>
+        </tr>
+        <tr>
+          <td><span class="domain-pill dp-ref">REFERENCE</span></td>
+          <td><strong>Reference &amp; Lookup</strong></td>
+          <td>Code tables, geography, ICD/CPT dictionaries, plan type lookups</td>
+          <td>STATE_CODE, ZIP_CODE, ICD_DESC, PLAN_TYPE_CD</td>
+        </tr>
+        <tr>
+          <td><span class="domain-pill dp-gov">GOVERNANCE</span></td>
+          <td><strong>Governance &amp; Audit</strong></td>
+          <td>Data quality, audit logs, lineage, consent, HIPAA compliance tracking</td>
+          <td>AUDIT_TS, CONSENT_STATUS, DATA_OWNER, SENSITIVITY</td>
+        </tr>
+        <tr>
+          <td><span class="domain-pill dp-analytics">ANALYTICS</span></td>
+          <td><strong>Analytics &amp; Reporting</strong></td>
+          <td>KPIs, aggregated metrics, data mart outputs, dashboards, trend data</td>
+          <td>TOTAL_SPEND, MEMBER_MONTHS, PMPM_COST, BENCHMARK</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-green" style="margin-top:1.25rem;">
+      <div class="callout-title">Taxonomy is Flexible</div>
+      <p>The taxonomy lives in <code>DOMAIN_CATALOG.REFERENCE.DOMAIN_TAXONOMY</code> — a plain Snowflake table. Any team member can INSERT, UPDATE, or DELETE rows. CoCo reads this table at the start of every classification run, so taxonomy changes are reflected immediately. Sub-domains (e.g., CLAIMS_MEDICAL vs CLAIMS_DENTAL) are also supported.</p>
+    </div>
+  </section>
+
+  <!-- Two Paths -->
+  <section class="page-break">
+    <div class="section-label">Getting Started</div>
+    <h2>Two Paths — Choose Your Starting Point</h2>
+    <p class="section-intro">The workflow works on both Snowsight and the CoCo CLI. The recommendation is to start with Snowsight for zero-friction first wins, then graduate to the CLI for automated, repeatable classification runs.</p>
+
+    <div class="path-grid">
+      <div class="path-card path-snowsight">
+        <div class="path-subtitle">Start Here</div>
+        <h3>Snowsight (In-Browser)</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">Zero installation. Currently free. Available today.</p>
+        <ul>
+          <li>Open Cortex Code in any Snowsight Workspace</li>
+          <li>Paste ready-made prompts from the Quick Start guide</li>
+          <li>Classify one database at a time</li>
+          <li>View results in Snowsight immediately</li>
+          <li>No setup required beyond running the SQL scripts</li>
+        </ul>
+        <span class="badge badge-green">Best for: Quick wins &amp; validation</span>
+      </div>
+      <div class="path-card path-cli">
+        <div class="path-subtitle">Graduate Here</div>
+        <h3>Cortex Code CLI</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">Full automation. AGENTS.md + custom skill. Token-based.</p>
+        <ul>
+          <li>Install once with a single <code>curl</code> command</li>
+          <li>AGENTS.md bootstraps every session automatically</li>
+          <li>One command runs the full discovery → classify → stage workflow</li>
+          <li>Persistent context across sessions via ctx rules</li>
+          <li>Designed for bulk runs across many databases</li>
+        </ul>
+        <span class="badge badge-blue">Best for: Scale &amp; automation</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Deliverables -->
+  <section class="page-break">
+    <div class="section-label">What Was Built</div>
+    <h2>Ready-to-Use Deliverables</h2>
+    <p class="section-intro">The following artifacts have been designed and built today. They are modular and self-contained — Ski Co.'s team can pick up any piece independently. Nothing requires Braedon to be present to execute.</p>
+
+    <table class="deliverables-table">
+      <thead>
+        <tr>
+          <th>Artifact</th>
+          <th>What It Is</th>
+          <th>Who Uses It</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>sql/00_setup.sql</code></td>
+          <td>One-time setup script. Creates the <code>DOMAIN_CATALOG</code> database, all schemas, the staging and approved tables, and the native Snowflake <code>DOMAIN_TAG</code> object with all 10 domain values as allowed values.</td>
+          <td>Data Platform Admin (run once, needs SYSADMIN)</td>
+        </tr>
+        <tr>
+          <td><code>sql/01_taxonomy.sql</code></td>
+          <td>Seeds the 10-domain healthcare payer taxonomy. Includes extension examples for adding sub-domains. Editable before first run.</td>
+          <td>Data Governance Team (review &amp; customize)</td>
+        </tr>
+        <tr>
+          <td><code>sql/02_progress_view.sql</code></td>
+          <td>Creates three views: <code>VW_DOMAIN_PROGRESS</code> (live counts by domain), <code>VW_OVERALL_PROGRESS</code> (single-row account summary), and <code>VW_REVIEW_QUEUE</code> (pending items sorted by confidence). This is the "running count" Aaron requested.</td>
+          <td>All stakeholders — pin to a Snowsight dashboard tile</td>
+        </tr>
+        <tr>
+          <td><code>prompts/snowsight_quickstart.md</code></td>
+          <td>Eight ready-to-paste CoCo prompts for the full Snowsight workflow: setup verification → catalog inventory → domain classification → review queue → bulk approval → override → tag application → progress check.</td>
+          <td>Any Snowsight user — zero install required</td>
+        </tr>
+        <tr>
+          <td><code>AGENTS.md</code></td>
+          <td>CoCo CLI project bootstrap. Defines the agent's persona, PHI safety rules, key Snowflake objects, PLAN_ACT execution gates, and available skill references. Drop this at any project root.</td>
+          <td>Data Engineers using the CoCo CLI</td>
+        </tr>
+        <tr>
+          <td><code>skills/domain-classifier.md</code></td>
+          <td>A full CoCo custom skill. One command runs the complete discovery → classify → stage → report workflow. Includes duplicate detection, access-denied handling, and batching logic for large environments.</td>
+          <td>Data Engineers using the CoCo CLI</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Phase Plan -->
+  <section class="page-break">
+    <div class="section-label">Execution Plan</div>
+    <h2>Six-Phase Rollout</h2>
+    <p class="section-intro">The implementation is structured in six sequential phases. Phases 1–3 can be completed quickly and require only Snowsight access. Phases 4–6 build automation and produce the live progress dashboard.</p>
+
+    <div class="phase-list">
+      <div class="phase-row">
+        <div class="phase-num">Phase 1</div>
+        <div>
+          <h4>Foundation Setup</h4>
+          <p>Run the two SQL scripts in Ski Co.'s Snowflake account. Creates the DOMAIN_CATALOG database, TAG objects, taxonomy table, and staging tables. Verify with SHOW TAGS and a taxonomy row count.</p>
+        </div>
+        <span class="phase-status status-ready">Ready Now</span>
+      </div>
+      <div class="phase-row">
+        <div class="phase-num">Phase 2</div>
+        <div>
+          <h4>Taxonomy Review &amp; Customization</h4>
+          <p>Review the proposed 10-domain taxonomy. Add, rename, or merge domains to match Ski Co.'s vocabulary. Insert any sub-domains needed (e.g., CLAIMS_MEDICAL vs CLAIMS_DENTAL).</p>
+        </div>
+        <span class="phase-status status-blocked">After Phase 1</span>
+      </div>
+      <div class="phase-row">
+        <div class="phase-num">Phase 3</div>
+        <div>
+          <h4>Snowsight Quick Start — First Classification Run</h4>
+          <p>Open CoCo in Snowsight, paste the ready-made prompts, and classify one database. Validate that results appear in the staging table and look reasonable before scaling.</p>
+        </div>
+        <span class="phase-status status-blocked">After Phase 2</span>
+      </div>
+      <div class="phase-row">
+        <div class="phase-num">Phase 4</div>
+        <div>
+          <h4>CLI Automation — Bulk Classification Runs</h4>
+          <p>Install the CoCo CLI, drop in the AGENTS.md and domain-classifier skill, and run bulk classification across all target databases. Designed for data engineers who want a repeatable, automated workflow.</p>
+        </div>
+        <span class="phase-status status-blocked">After Phase 3</span>
+      </div>
+      <div class="phase-row">
+        <div class="phase-num">Phase 5</div>
+        <div>
+          <h4>Human Review &amp; Tag Application</h4>
+          <p>Review the staging table — LOW confidence rows first. Approve correct classifications, override incorrect ones. CoCo generates and applies native Snowflake TAGs after approval.</p>
+        </div>
+        <span class="phase-status status-blocked">After Phase 4</span>
+      </div>
+      <div class="phase-row">
+        <div class="phase-num">Phase 6</div>
+        <div>
+          <h4>Progress Dashboard &amp; Ongoing Cadence</h4>
+          <p>Deploy the progress views. Pin VW_DOMAIN_PROGRESS to a Snowsight dashboard. Establish an ongoing classification cadence for new tables added to the environment.</p>
+        </div>
+        <span class="phase-status status-blocked">After Phase 5</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Next Steps -->
+  <section class="page-break">
+    <div class="section-label">Recommended Next Steps</div>
+    <h2>How to Get Started</h2>
+    <p class="section-intro">The immediate next steps are lightweight and designed to validate the approach before any significant investment. Nothing is irreversible — the staging table can be truncated and rerun at any point.</p>
+
+    <div class="card-grid card-grid-2">
+      <div class="card card-accent-snow">
+        <div class="card-icon">⚡</div>
+        <h3>Quick Start (Snowsight Only)</h3>
+        <p>Have an admin run <code>00_setup.sql</code> and <code>01_taxonomy.sql</code> in your account. Then any team member can open Snowsight, open CoCo, and run the first classification using the provided prompts. No install required.</p>
+        <span class="badge badge-green">Lowest friction first step</span>
+      </div>
+      <div class="card card-accent-top">
+        <div class="card-icon">🗣️</div>
+        <h3>Taxonomy Alignment Session</h3>
+        <p>Schedule a 30-minute review of the proposed 10 domains with the data governance team. Confirm the domain names, add any Ski Co.-specific domains, and agree on sub-domain strategy before the first full-environment run.</p>
+        <span class="badge badge-blue">Recommended before Phase 3</span>
+      </div>
+      <div class="card card-accent-top">
+        <div class="card-icon">🔬</div>
+        <h3>Pilot on One Database</h3>
+        <p>Rather than classifying the full environment on day one, start with one well-understood database. Review CoCo's accuracy, refine prompts, then scale. This validates the approach with low risk.</p>
+        <span class="badge badge-blue">Reduces scope risk</span>
+      </div>
+      <div class="card card-accent-top">
+        <div class="card-icon">📋</div>
+        <h3>Feedback &amp; Iteration</h3>
+        <p>All artifacts are designed to be adjusted. If the taxonomy needs changes, if prompts need refinement, or if the workflow should be modified — every component is independent and editable. Braedon is available to iterate.</p>
+        <span class="badge badge-amber">Open for adjustment</span>
+      </div>
+    </div>
+
+    <div class="callout callout-blue" style="margin-top:1.5rem;">
+      <div class="callout-title">Key Constraint to Be Aware Of</div>
+      <p>CoCo in Snowsight does not support AGENTS.md or custom skills — that's a CLI feature only. For the Snowsight path, classification prompts are manual (paste and run). For ongoing, automated classification at scale, the CLI path is the right investment. Both paths produce the same output in the staging table and the same progress views.</p>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <div class="doc-footer">
+    <p>
+      <strong>Prepared for:</strong> VP, Enterprise Data Enablement &amp; Sr. Manager IT, Enterprise Data Management, Ski Co.<br>
+      <strong>Prepared by:</strong> Braedon Hill, Sr. Solution Engineer — Snowflake &nbsp;|&nbsp; March 31, 2026<br><br>
+      This document represents a proposed starting point developed based on the March 31, 2026 discussion.<br>
+      All components are adjustable. Contact Braedon Hill at Snowflake for questions, revisions, or next steps.
+    </p>
+  </div>
+
+</div>
+</body>
+</html>
