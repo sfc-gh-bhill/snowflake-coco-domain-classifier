@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Copyright 2026 Braedon Hill
+
 -- ============================================================
 -- CoCo Domain Classification — Setup Script
 -- Ski Co. Enterprise Data Enablement
